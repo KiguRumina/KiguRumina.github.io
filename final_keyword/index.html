@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>final_keyword | ルミナ</title>
+  <meta name="theme-color" content="#0b0709">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0709;
+      --ink: #fff4f1;
+      --red: #ff3b4a;
+      --cyan: #35e6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #2a0f15 0%, var(--bg) 65%);
+      color: var(--ink);
+    }
+
+    /* 走査線 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.32) 0 1px, transparent 1px 4px);
+    }
+
+    .keyword {
+      position: relative;
+      margin: 0;
+      font-family: "JetBrains Mono", Consolas, Menlo, monospace;
+      font-weight: 800;
+      font-size: min(9.6vw, 8.5rem);
+      line-height: 1.4;
+      white-space: pre;
+      cursor: pointer;
+      user-select: text;
+      -webkit-tap-highlight-color: transparent;
+      animation: jolt 4.5s steps(1) infinite;
+    }
+
+    /* 赤とシアンにずれたコピーを重ねる */
+    .keyword::before,
+    .keyword::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .keyword::before {
+      color: var(--red);
+      transform: translateX(-0.035em);
+      animation: slice-red 4.5s steps(1) infinite;
+    }
+    .keyword::after {
+      color: var(--cyan);
+      transform: translateX(0.035em);
+      animation: slice-cyan 4.5s steps(1) infinite;
+    }
+
+    /* 開いた直後とタップ時は激しめに */
+    .keyword.burst { animation-duration: 0.7s; }
+    .keyword.burst::before { animation-duration: 0.6s; }
+    .keyword.burst::after { animation-duration: 0.5s; }
+
+    @keyframes jolt {
+      0%, 100% { transform: none; }
+      62% { transform: translateX(-0.06em) skewX(-6deg); }
+      65% { transform: translateX(0.05em); }
+      68% { transform: none; }
+      90% { transform: translateY(0.03em) skewX(4deg); }
+      92% { transform: none; }
+    }
+    @keyframes slice-red {
+      0%, 100% { clip-path: inset(0); transform: translateX(-0.035em); }
+      60% { clip-path: inset(18% 0 62% 0); transform: translateX(-0.32em); }
+      63% { clip-path: inset(56% 0 26% 0); transform: translateX(0.24em); }
+      66% { clip-path: inset(38% 0 48% 0); transform: translateX(-0.18em); }
+      69% { clip-path: inset(0); transform: translateX(-0.035em); }
+      89% { clip-path: inset(64% 0 16% 0); transform: translateX(-0.4em); }
+      92% { clip-path: inset(0); transform: translateX(-0.035em); }
+    }
+    @keyframes slice-cyan {
+      0%, 100% { clip-path: inset(0); transform: translateX(0.035em); }
+      60% { clip-path: inset(60% 0 20% 0); transform: translateX(0.3em); }
+      63% { clip-path: inset(24% 0 58% 0); transform: translateX(-0.26em); }
+      66% { clip-path: inset(48% 0 34% 0); transform: translateX(0.2em); }
+      69% { clip-path: inset(0); transform: translateX(0.035em); }
+      89% { clip-path: inset(30% 0 54% 0); transform: translateX(0.36em); }
+      92% { clip-path: inset(0); transform: translateX(0.035em); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .keyword, .keyword::before, .keyword::after { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="keyword" data-text="a b c d a e c f" aria-label="a b c d a e c f">a b c d a e c f</h1>
+
+  <script>
+    const el = document.querySelector(".keyword");
+    const KEYWORD = el.dataset.text;
+    const NOISE = "#%&$@/\\<>[]{}=+*?!01";
+    const noise = () => NOISE[Math.floor(Math.random() * NOISE.length)];
+
+    function render(text) {
+      el.textContent = text;
+      el.dataset.text = text;
+    }
+
+    // ノイズから左の文字へ順番に確定していく
+    let running = false;
+    function decode() {
+      if (running) return;
+      running = true;
+      el.classList.add("burst");
+      const start = performance.now();
+      const timer = setInterval(() => {
+        const fixed = Math.floor((performance.now() - start - 400) / 80);
+        if (fixed >= KEYWORD.length) {
+          clearInterval(timer);
+          render(KEYWORD);
+          el.classList.remove("burst");
+          running = false;
+          return;
+        }
+        render([...KEYWORD].map((c, i) => (c === " " || i < fixed ? c : noise())).join(""));
+      }, 50);
+    }
+
+    // ときどき1文字だけ一瞬化ける
+    function flicker() {
+      if (!running) {
+        const i = Math.floor(Math.random() * 8) * 2;
+        render(KEYWORD.slice(0, i) + noise() + KEYWORD.slice(i + 1));
+        setTimeout(() => { if (!running) render(KEYWORD); }, 90);
+      }
+      setTimeout(flicker, 1800 + Math.random() * 2600);
+    }
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      decode();
+      setTimeout(flicker, 4000);
+      el.addEventListener("click", decode);
+    }
+  </script>
+</body>
+</html>
